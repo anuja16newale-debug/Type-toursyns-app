@@ -12,7 +12,6 @@ from geopy.distance import geodesic
 from sklearn.cluster import DBSCAN
 from sklearn.ensemble import RandomForestClassifier
 
-# --- 1. PAGE CONFIG & DATABASE SETUP ---
 st.set_page_config(page_title="TourSync AI - Smart Crowd Coordinator", page_icon="🧠", layout="wide")
 
 DB_FILE = "toursync_ai.db"
@@ -50,14 +49,8 @@ def init_db():
 
 init_db()
 
-# --- 2. MACHINE LEARNING ENGINE (STRATIFICATION & RISK PREDICTION) ---
 @st.cache_resource
 def train_stray_risk_model():
-    """
-    Trains a lightweight Random Forest Classifier on synthetic movement telemetry:
-    Features: [distance_from_coord_m, distance_from_centroid_m, speed_mps, is_stationary_far]
-    Label: 1 = High Stray Risk, 0 = Normal Group Behavior
-    """
     np.random.seed(42)
     X_train = []
     y_train = []
@@ -66,12 +59,9 @@ def train_stray_risk_model():
         dist_cent = dist_coord * np.random.uniform(0.7, 1.2)
         speed = np.random.uniform(0.0, 3.5)
         stationary_far = 1 if (dist_coord > 120 and speed < 0.2) else 0
-        
-        # Risk logic for training ground truth
         risk = 1 if (dist_coord > 180 or (dist_coord > 110 and speed > 1.8) or stationary_far == 1) else 0
         X_train.append([dist_coord, dist_cent, speed, stationary_far])
         y_train.append(risk)
-        
     clf = RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42)
     clf.fit(X_train, y_train)
     return clf
@@ -79,24 +69,14 @@ def train_stray_risk_model():
 rf_model = train_stray_risk_model()
 
 def run_dbscan_clustering(people_records):
-    """
-    Uses DBSCAN spatial clustering to detect isolated outliers (-1) vs main crowd clusters.
-    """
     if len(people_records) < 2:
         return {p[0]: 0 for p in people_records}
-    
     coords = np.radians([[p[2], p[3]] for p in people_records])
-    # eps = 80 meters in radians (80 / 6371000)
     kms_per_radian = 6371.0088
     epsilon = 0.08 / kms_per_radian
-    db = DBSCAN(eps=epsilon, min_samples=2, algorithm='ball_tree', metric='haversine').fit(coords)
-    
-    cluster_map = {}
-    for idx, person in enumerate(people_records):
-        cluster_map[person[0]] = int(db.labels_[idx])
-    return cluster_map
+    db = DBSCAN(eps=epsilon, min_samples=2, algorithm="ball_tree", metric="haversine").fit(coords)
+    return {people_records[idx][0]: int(db.labels_[idx]) for idx in range(len(people_records))}
 
-# --- 3. HELPER FUNCTIONS ---
 def generate_room_code():
     return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
@@ -109,18 +89,16 @@ def upsert_member(room_code, name, role, lat, lon, sos=None, checked_in=None):
     now = datetime.now().strftime("%H:%M:%S")
     c.execute("SELECT lat, lon, sos, checked_in FROM members WHERE room_code=? AND member_name=?", (room_code, name))
     existing = c.fetchone()
-   if existing:
+    if existing:
         prev_lat, prev_lon, old_sos, old_checkin = existing
         dist_moved = geodesic((prev_lat, prev_lon), (lat, lon)).meters
-        speed_mps = round(dist_moved / 8.0, 2)  # 8-second sync interval
+        speed_mps = round(dist_moved / 8.0, 2)
     else:
         prev_lat, prev_lon = lat, lon
         old_sos, old_checkin = 0, 0
         speed_mps = 0.0
-
     final_sos = sos if sos is not None else old_sos
     final_checkin = checked_in if checked_in is not None else old_checkin
-    
     c.execute("""
         INSERT INTO members (room_code, member_name, role, lat, lon, prev_lat, prev_lon, speed_mps, sos, checked_in, last_updated)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -137,7 +115,6 @@ def upsert_member(room_code, name, role, lat, lon, sos=None, checked_in=None):
     conn.commit()
     conn.close()
 
-# --- 4. SIDEBAR: LOGIN & SESSION ---
 st.sidebar.title("🧠 TourSync AI")
 st.sidebar.caption("ML-Powered Crowd & Tour Safety")
 
@@ -147,7 +124,6 @@ if "logged_in" not in st.session_state:
 if not st.session_state.logged_in:
     role = st.sidebar.radio("Select Your Role", ["Coordinator (Admin)", "Tour Member"])
     user_name = st.sidebar.text_input("Your Name", placeholder="e.g., Anuja")
-    
     if role == "Coordinator (Admin)":
         action = st.sidebar.radio("Room Action", ["Create New Tour Room", "Rejoin Existing Room"])
         if action == "Create New Tour Room":
@@ -196,11 +172,9 @@ if not st.session_state.logged_in:
                 st.rerun()
             else:
                 st.sidebar.error("Tour Room not found or missing name.")
-
     st.info("👈 Use the sidebar to create an AI Tour Room as a *Coordinator* or join as a *Tour Member*.")
     st.stop()
 
-# --- LOGGED IN STATE ---
 st_autorefresh(interval=8000, key="gps_sync")
 
 st.sidebar.success(f"*Room Code:* {st.session_state.room_code}")
@@ -224,32 +198,151 @@ else:
 
 st.caption(f"📡 Status: {gps_status} | Lat: {current_lat:.5f}, Lon: {current_lon:.5f}")
 
-# =========================================================
-# 5. COORDINATOR (ADMIN) AI DASHBOARD
-# =========================================================
 if st.session_state.role == "coordinator":
     upsert_member(st.session_state.room_code, st.session_state.user_name, "coordinator", current_lat, current_lon)
-    
     conn = get_db_connection()
     c = conn.cursor()
     c.execute("SELECT geofence_radius, roll_call_active, meeting_note FROM rooms WHERE room_code=?", (st.session_state.room_code,))
     room_data = c.fetchone()
-    
     if not room_data:
         st.error("This room has been closed.")
         st.session_state.logged_in = False
         st.stop()
-        
     radius, roll_call_active, meeting_note = room_data
-    
     st.title(f"🧠 AI Coordinator Dashboard — Room {st.session_state.room_code}")
-    
     col1, col2, col3 = st.columns(3)
     with col1:
         new_radius = st.number_input("Virtual Leash Radius (m)", min_value=50, max_value=2000, value=radius, step=50)
         if new_radius != radius:
-          =========================================================
-
+            c.execute("UPDATE rooms SET geofence_radius=? WHERE room_code=?", (new_radius, st.session_state.room_code))
+            conn.commit()
+            radius = new_radius
+    with col2:
+        new_note = st.text_input("Broadcast Announcement", value=meeting_note)
+        if new_note != meeting_note:
+            c.execute("UPDATE rooms SET meeting_note=? WHERE room_code=?", (new_note, st.session_state.room_code))
+            conn.commit()
+    with col3:
+        st.write("Group Actions")
+        if roll_call_active == 0:
+            if st.button("📢 Start Roll Call Check-In", use_container_width=True):
+                c.execute("UPDATE rooms SET roll_call_active=1 WHERE room_code=?", (st.session_state.room_code,))
+                c.execute("UPDATE members SET checked_in=0 WHERE room_code=?", (st.session_state.room_code,))
+                conn.commit()
+                st.rerun()
+        else:
+            if st.button("✅ End Roll Call", use_container_width=True):
+      c.execute("UPDATE rooms SET roll_call_active=0 WHERE room_code=?", (st.session_state.room_code,))
+conn.commit()
+st.rerun()
+c.execute("SELECT member_name, role, lat, lon, prev_lat, prev_lon, speed_mps, sos, checked_in, last_updated FROM members WHERE room_code=?", (st.session_state.room_code,))
+all_people = c.fetchall()
+conn.close()
+centroid_lat = float(np.mean([p[2] for p in all_people]))
+centroid_lon = float(np.mean([p[3] for p in all_people]))
+clusters = run_dbscan_clustering(all_people)
+out_of_bounds = []
+sos_alerts = []
+high_ai_risk = []
+missing_checkin = []
+m = folium.Map(location=[current_lat, current_lon], zoom_start=17)
+folium.Circle(
+location=[current_lat, current_lon],
+radius=radius,
+color="#2563eb",
+fill=True,
+fill_opacity=0.12,
+popup=f"Safe Zone ({radius}m)"
+).add_to(m)
+folium.CircleMarker(
+location=[centroid_lat, centroid_lon],
+radius=8,
+color="#7c3aed",
+fill=True,
+popup="🧠 ML Group Centroid (Center of Crowd)"
+).add_to(m)
+member_rows = []
+for name, m_role, m_lat, m_lon, p_lat, p_lon, speed, sos, checked_in, last_seen in all_people:
+if m_role == "coordinator":
+folium.Marker(
+[m_lat, m_lon],
+popup=f"👑 {name} (Coordinator)",
+icon=folium.Icon(color="blue", icon="star")
+).add_to(m)
+else:
+dist_coord = int(geodesic((current_lat, current_lon), (m_lat, m_lon)).meters)
+dist_cent = int(geodesic((centroid_lat, centroid_lon), (m_lat, m_lon)).meters)
+stationary_far = 1 if (dist_coord > 120 and speed < 0.2) else 0
+features = np.array([[dist_coord, dist_cent, speed, stationary_far]])
+risk_prob = int(rf_model.predict_proba(features)[0][1] * 100)
+cluster_id = clusters.get(name, 0)
+is_outlier = (cluster_id == -1)
+is_far = dist_coord > radius
+if is_far:
+out_of_bounds.append(f"{name} ({dist_coord}m)")
+if sos == 1:
+sos_alerts.append(name)
+if risk_prob >= 65 or is_outlier:
+high_ai_risk.append(f"{name} (Risk: {risk_prob}%)")
+if roll_call_active == 1 and checked_in == 0:
+missing_checkin.append(name)
+pred_lat = m_lat + (m_lat - p_lat)
+pred_lon = m_lon + (m_lon - p_lon)
+if (pred_lat != m_lat) or (pred_lon != m_lon):
+folium.PolyLine(
+[[m_lat, m_lon], [pred_lat, pred_lon]],
+color="orange",
+weight=3,
+dash_array="5, 5",
+popup=f"{name} Predicted Path"
+).add_to(m)
+pin_color = "red" if (is_far or sos == 1 or risk_prob >= 70) else ("orange" if is_outlier else "green")
+folium.Marker(
+[m_lat, m_lon],
+popup=f"{name} | Dist: {dist_coord}m | AI Stray Risk: {risk_prob}% | Cluster: {'Outlier' if is_outlier else f'Group {cluster_id}'}",
+icon=folium.Icon(color=pin_color, icon="user")
+).add_to(m)
+member_rows.append({
+"Member": name,
+"Dist (m)": dist_coord,
+"Speed (m/s)": speed,
+"AI Stray Risk": f"{risk_prob}%",
+"ML Cluster": "⚠️ Outlier" if is_outlier else f"Cluster {cluster_id}",
+"Status": "🚨 SOS!" if sos == 1 else ("⚠️ Far" if is_far else "✅ Safe"),
+"Roll Call": "✅ In" if checked_in == 1 else ("⏳ Wait" if roll_call_active == 1 else "—")
+})
+if sos_alerts:
+st.error(f"🆘 EMERGENCY SOS ALERT FROM: {', '.join(sos_alerts)}")
+if high_ai_risk:
+st.warning(f"🧠 AI PREDICTIVE STRAY WARNING: {', '.join(high_ai_risk)} showing separation behavior!")
+if out_of_bounds:
+st.warning(f"⚠️ OUTSIDE SAFE RADIUS ({radius}m): {', '.join(out_of_bounds)}")
+if roll_call_active == 1:
+if missing_checkin:
+st.info(f"📢 Roll Call Active — Waiting on: {', '.join(missing_checkin)}")
+else:
+st.success("🎉 Roll Call Complete! All members checked in.")
+map_col, list_col = st.columns([3, 2])
+with map_col:
+st.subheader("Live AI Crowd Map & Trajectory Vectors")
+st_folium(m, width=700, height=450)
+with list_col:
+st.subheader(f"AI Telemetry ({len(member_rows)})")
+if member_rows:
+st.dataframe(member_rows, use_container_width=True, hide_index=True)
+else:
+st.info("Share the room code with your group so AI analysis begins.")
+st.divider()
+if st.button("🗑️ End Tour & Delete All Location Data", type="secondary"):
+conn = get_db_connection()
+c = conn.cursor()
+c.execute("DELETE FROM members WHERE room_code=?", (st.session_state.room_code,))
+c.execute("DELETE FROM rooms WHERE room_code=?", (st.session_state.room_code,))
+conn.commit()
+conn.close()
+st.session_state.logged_in = False
+st.success("Tour ended and all GPS records deleted.")
+st.rerun()
 else:
 upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon)
 conn = get_db_connection()
@@ -296,6 +389,4 @@ else:
 st.error("🚨 SOS Alert is currently active! Your coordinator has been notified.")
 if st.button("Cancel SOS Alert"):
 upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=0)
-st.rerun()
-
-    
+st.rerun()          
