@@ -348,9 +348,9 @@ else:
  room_info = c.fetchone()
 if not room_info:
     conn.close()
- st.warning("The coordinator has ended this tour.")
- st.session_state.logged_in = False
- st.stop()
+    st.warning("The coordinator has ended this tour.")
+    st.session_state.logged_in = False
+    st.stop()
 coord_name, radius, roll_call_active, meeting_note = room_info
 c.execute("SELECT lat, lon FROM members WHERE room_code=? AND role='coordinator'", (st.session_state.room_code,))
 coord_loc = c.fetchone()
