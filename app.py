@@ -374,7 +374,7 @@ if roll_call_active == 1:
 if my_checkin == 0:
     if st.button("🙋 I Am Here (Confirm Check-In)", type="primary", use_container_width=True):
         upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, checked_in=1)
- st.rerun()
+        st.rerun()
 else:
  st.success("✅ You are checked in!")
  st.divider()
