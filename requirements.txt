@@ -1,0 +1,8 @@
+streamlit
+folium
+streamlit-folium
+streamlit-js-eval
+streamlit-autorefresh
+geopy
+scikit-learn
+numpy
