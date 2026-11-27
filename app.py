@@ -309,16 +309,16 @@ member_rows.append({
 "Roll Call": "✅ In" if checked_in == 1 else ("⏳ Wait" if roll_call_active == 1 else "—")
 })
 if sos_alerts:
-st.error(f"🆘 EMERGENCY SOS ALERT FROM: {', '.join(sos_alerts)}")
+ st.error(f"🆘 EMERGENCY SOS ALERT FROM: {', '.join(sos_alerts)}")
 if high_ai_risk:
-st.warning(f"🧠 AI PREDICTIVE STRAY WARNING: {', '.join(high_ai_risk)} showing separation behavior!")
+ st.warning(f"🧠 AI PREDICTIVE STRAY WARNING: {', '.join(high_ai_risk)} showing separation behavior!")
 if out_of_bounds:
-st.warning(f"⚠️ OUTSIDE SAFE RADIUS ({radius}m): {', '.join(out_of_bounds)}")
+ st.warning(f"⚠️ OUTSIDE SAFE RADIUS ({radius}m): {', '.join(out_of_bounds)}")
 if roll_call_active == 1:
 if missing_checkin:
-st.info(f"📢 Roll Call Active — Waiting on: {', '.join(missing_checkin)}")
+  st.info(f"📢 Roll Call Active — Waiting on: {', '.join(missing_checkin)}")
 else:
-st.success("🎉 Roll Call Complete! All members checked in.")
+    st.success("🎉 Roll Call Complete! All members checked in.")
 map_col, list_col = st.columns([3, 2])
 with map_col:
 st.subheader("Live AI Crowd Map & Trajectory Vectors")
