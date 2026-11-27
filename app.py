@@ -322,9 +322,9 @@ if roll_call_active == 1:
 map_col, list_col = st.columns([3, 2])
 with map_col:
  st.subheader("Live AI Crowd Map & Trajectory Vectors")
- st_folium(m, width=700, height=450)
-with list_col:
-st.subheader(f"AI Telemetry ({len(member_rows)})")
+ st_folium(m, width=700, height=400)
+ with list_col:
+     st.subheader(f"AI Telemetry ({len(member_rows)})")
 if member_rows:
  st.dataframe(member_rows, use_container_width=True, hide_index=True)
 else:
