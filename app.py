@@ -377,7 +377,7 @@ if my_checkin == 0:
         st.rerun()
     else:
         st.success("✅ You are checked in!")
-   st.divider()
+        st.divider()
    st.subheader("Emergency Assistance")
 if my_sos == 0:
     if st.button("🆘 SEND SOS DISTRESS ALERT", type="primary", use_container_width=True):
