@@ -268,22 +268,22 @@ popup=f"👑 {name} (Coordinator)",
 icon=folium.Icon(color="blue", icon="star")
 ).add_to(m)
 else:
-dist_coord = int(geodesic((current_lat, current_lon), (m_lat, m_lon)).meters)
-dist_cent = int(geodesic((centroid_lat, centroid_lon), (m_lat, m_lon)).meters)
-stationary_far = 1 if (dist_coord > 120 and speed < 0.2) else 0
-features = np.array([[dist_coord, dist_cent, speed, stationary_far]])
-risk_prob = int(rf_model.predict_proba(features)[0][1] * 100)
-cluster_id = clusters.get(name, 0)
-is_outlier = (cluster_id == -1)
-is_far = dist_coord > radius
+     dist_coord = int(geodesic((current_lat, current_lon), (m_lat, m_lon)).meters)
+     dist_cent = int(geodesic((centroid_lat, centroid_lon), (m_lat, m_lon)).meters)
+     stationary_far = 1 if (dist_coord > 120 and speed < 0.2) else 0
+     features = np.array([[dist_coord, dist_cent, speed, stationary_far]])
+     risk_prob = int(rf_model.predict_proba(features)[0][1] * 100)
+     cluster_id = clusters.get(name, 0)
+     is_outlier = (cluster_id == -1)
+     is_far = dist_coord > radius
 if is_far:
-out_of_bounds.append(f"{name} ({dist_coord}m)")
+ out_of_bounds.append(f"{name} ({dist_coord}m)")
 if sos == 1:
-sos_alerts.append(name)
+ sos_alerts.append(name)
 if risk_prob >= 65 or is_outlier:
-high_ai_risk.append(f"{name} (Risk: {risk_prob}%)")
+ high_ai_risk.append(f"{name} (Risk: {risk_prob}%)")
 if roll_call_active == 1 and checked_in == 0:
-missing_checkin.append(name)
+ missing_checkin.append(name)
 pred_lat = m_lat + (m_lat - p_lat)
 pred_lon = m_lon + (m_lon - p_lon)
 if (pred_lat != m_lat) or (pred_lon != m_lon):
