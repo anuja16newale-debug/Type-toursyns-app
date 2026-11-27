@@ -375,16 +375,16 @@ if my_checkin == 0:
     if st.button("🙋 I Am Here (Confirm Check-In)", type="primary", use_container_width=True):
         upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, checked_in=1)
         st.rerun()
-else:
+    else:
  st.success("✅ You are checked in!")
  st.divider()
  st.subheader("Emergency Assistance")
 if my_sos == 0:
-if st.button("🆘 SEND SOS DISTRESS ALERT", type="primary", use_container_width=True):
- upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=1)
- st.rerun()
+    if st.button("🆘 SEND SOS DISTRESS ALERT", type="primary", use_container_width=True):
+        upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=1)
+        st.rerun()
 else:
- st.error("🚨 SOS Alert is currently active! Your coordinator has been notified.")
-if st.button("Cancel SOS Alert"):
- upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=0)
- st.rerun()          
+    st.error("🚨 SOS Alert is currently active! Your coordinator has been notified.")
+    if st.button("Cancel SOS Alert"):
+        upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=0)
+        st.rerun()          
