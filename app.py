@@ -370,10 +370,10 @@ if dist > radius:
 else:
  st.success(f"✅ You are within the safe zone ({dist} meters from {coord_name}).")
 if roll_call_active == 1:
- st.subheader("📋 Roll Call Check-In Requested!")
+    st.subheader("📋 Roll Call Check-In Requested!")
 if my_checkin == 0:
-if st.button("🙋 I Am Here (Confirm Check-In)", type="primary", use_container_width=True):
- upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, checked_in=1)
+    if st.button("🙋 I Am Here (Confirm Check-In)", type="primary", use_container_width=True):
+        upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, checked_in=1)
  st.rerun()
 else:
  st.success("✅ You are checked in!")
