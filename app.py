@@ -347,6 +347,7 @@ else:
  c.execute("SELECT coordinator_name, geofence_radius, roll_call_active, meeting_note FROM rooms WHERE room_code=?", (st.session_state.room_code,))
  room_info = c.fetchone()
 if not room_info:
+    conn.close()
  st.warning("The coordinator has ended this tour.")
  st.session_state.logged_in = False
  st.stop()
