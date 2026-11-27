@@ -232,10 +232,10 @@ if st.session_state.role == "coordinator":
                 st.rerun()
         else:
             if st.button("✅ End Roll Call", use_container_width=True):
-c.execute("UPDATE rooms SET roll_call_active=0 WHERE room_code=?", (st.session_state.room_code,))
-conn.commit()
-st.rerun()
-c.execute("SELECT member_name, role, lat, lon, prev_lat, prev_lon, speed_mps, sos, checked_in, last_updated FROM members WHERE room_code=?", (st.session_state.room_code,))
+                c.execute("UPDATE rooms SET roll_call_active=0 WHERE room_code=?", (st.session_state.room_code,))
+                conn.commit()
+                st.rerun()
+                c.execute("SELECT member_name, role, lat, lon, prev_lat, prev_lon, speed_mps, sos, checked_in, last_updated FROM members WHERE room_code=?", (st.session_state.room_code,))
 all_people = c.fetchall()
 conn.close()
 centroid_lat = float(np.mean([p[2] for p in all_people]))
