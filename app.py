@@ -378,7 +378,7 @@ if my_checkin == 0:
     else:
         st.success("✅ You are checked in!")
         st.divider()
-   st.subheader("Emergency Assistance")
+        st.subheader("Emergency Assistance")
 if my_sos == 0:
     if st.button("🆘 SEND SOS DISTRESS ALERT", type="primary", use_container_width=True):
         upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=1)
