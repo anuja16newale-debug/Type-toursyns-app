@@ -321,35 +321,35 @@ if roll_call_active == 1:
     st.success("🎉 Roll Call Complete! All members checked in.")
 map_col, list_col = st.columns([3, 2])
 with map_col:
-st.subheader("Live AI Crowd Map & Trajectory Vectors")
-st_folium(m, width=700, height=450)
+ st.subheader("Live AI Crowd Map & Trajectory Vectors")
+ st_folium(m, width=700, height=450)
 with list_col:
 st.subheader(f"AI Telemetry ({len(member_rows)})")
 if member_rows:
-st.dataframe(member_rows, use_container_width=True, hide_index=True)
+ st.dataframe(member_rows, use_container_width=True, hide_index=True)
 else:
-st.info("Share the room code with your group so AI analysis begins.")
-st.divider()
+ st.info("Share the room code with your group so AI analysis begins.")
+ st.divider()
 if st.button("🗑️ End Tour & Delete All Location Data", type="secondary"):
-conn = get_db_connection()
-c = conn.cursor()
-c.execute("DELETE FROM members WHERE room_code=?", (st.session_state.room_code,))
-c.execute("DELETE FROM rooms WHERE room_code=?", (st.session_state.room_code,))
-conn.commit()
-conn.close()
-st.session_state.logged_in = False
-st.success("Tour ended and all GPS records deleted.")
-st.rerun()
+ conn = get_db_connection()
+ c = conn.cursor()
+ c.execute("DELETE FROM members WHERE room_code=?", (st.session_state.room_code,))
+ c.execute("DELETE FROM rooms WHERE room_code=?", (st.session_state.room_code,))
+ conn.commit()
+ conn.close()
+ st.session_state.logged_in = False
+ st.success("Tour ended and all GPS records deleted.")
+ st.rerun()
 else:
-upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon)
-conn = get_db_connection()
-c = conn.cursor()
-c.execute("SELECT coordinator_name, geofence_radius, roll_call_active, meeting_note FROM rooms WHERE room_code=?", (st.session_state.room_code,))
-room_info = c.fetchone()
+ upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon)
+ conn = get_db_connection()
+ c = conn.cursor()
+ c.execute("SELECT coordinator_name, geofence_radius, roll_call_active, meeting_note FROM rooms WHERE room_code=?", (st.session_state.room_code,))
+ room_info = c.fetchone()
 if not room_info:
-st.warning("The coordinator has ended this tour.")
-st.session_state.logged_in = False
-st.stop()
+ st.warning("The coordinator has ended this tour.")
+ st.session_state.logged_in = False
+ st.stop()
 coord_name, radius, roll_call_active, meeting_note = room_info
 c.execute("SELECT lat, lon FROM members WHERE room_code=? AND role='coordinator'", (st.session_state.room_code,))
 coord_loc = c.fetchone()
@@ -360,30 +360,30 @@ my_sos, my_checkin, my_speed = my_status if my_status else (0, 0, 0.0)
 st.title(f"🎒 Tour Member — {st.session_state.user_name}")
 st.info(f"📢 Coordinator ({coord_name}) Message: {meeting_note}")
 if coord_loc:
-dist = int(geodesic((current_lat, current_lon), coord_loc).meters)
-stationary_far = 1 if (dist > 120 and my_speed < 0.2) else 0
-risk_prob = int(rf_model.predict_proba(np.array([[dist, dist, my_speed, stationary_far]]))[0][1] * 100)
-st.metric("AI Stray Risk Score", f"{risk_prob}%", delta="High Risk" if risk_prob >= 65 else "Safe Zone", delta_color="inverse")
+ dist = int(geodesic((current_lat, current_lon), coord_loc).meters)
+ stationary_far = 1 if (dist > 120 and my_speed < 0.2) else 0
+ risk_prob = int(rf_model.predict_proba(np.array([[dist, dist, my_speed, stationary_far]]))[0][1] * 100)
+ st.metric("AI Stray Risk Score", f"{risk_prob}%", delta="High Risk" if risk_prob >= 65 else "Safe Zone", delta_color="inverse")
 if dist > radius:
-st.error(f"⚠️ You are {dist} meters away from {coord_name}! Please move closer (Limit: {radius}m).")
+ st.error(f"⚠️ You are {dist} meters away from {coord_name}! Please move closer (Limit: {radius}m).")
 else:
-st.success(f"✅ You are within the safe zone ({dist} meters from {coord_name}).")
+ st.success(f"✅ You are within the safe zone ({dist} meters from {coord_name}).")
 if roll_call_active == 1:
-st.subheader("📋 Roll Call Check-In Requested!")
+ st.subheader("📋 Roll Call Check-In Requested!")
 if my_checkin == 0:
 if st.button("🙋 I Am Here (Confirm Check-In)", type="primary", use_container_width=True):
-upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, checked_in=1)
-st.rerun()
+ upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, checked_in=1)
+ st.rerun()
 else:
-st.success("✅ You are checked in!")
-st.divider()
-st.subheader("Emergency Assistance")
+ st.success("✅ You are checked in!")
+ st.divider()
+ st.subheader("Emergency Assistance")
 if my_sos == 0:
 if st.button("🆘 SEND SOS DISTRESS ALERT", type="primary", use_container_width=True):
-upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=1)
-st.rerun()
+ upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=1)
+ st.rerun()
 else:
-st.error("🚨 SOS Alert is currently active! Your coordinator has been notified.")
+ st.error("🚨 SOS Alert is currently active! Your coordinator has been notified.")
 if st.button("Cancel SOS Alert"):
-upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=0)
-st.rerun()          
+ upsert_member(st.session_state.room_code, st.session_state.user_name, "member", current_lat, current_lon, sos=0)
+ st.rerun()          
