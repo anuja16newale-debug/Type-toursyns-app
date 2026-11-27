@@ -287,8 +287,7 @@ if roll_call_active == 1 and checked_in == 0:
 pred_lat = m_lat + (m_lat - p_lat)
 pred_lon = m_lon + (m_lon - p_lon)
 if (pred_lat != m_lat) or (pred_lon != m_lon):
-folium.PolyLine(
-[[m_lat, m_lon], [pred_lat, pred_lon]],
+folium.PolyLine([[m_lat, m_lon], [pred_lat, pred_lon]],
 color="orange",
 weight=3,
 dash_array="5, 5",
