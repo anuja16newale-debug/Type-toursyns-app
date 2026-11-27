@@ -315,9 +315,9 @@ if high_ai_risk:
 if out_of_bounds:
  st.warning(f"⚠️ OUTSIDE SAFE RADIUS ({radius}m): {', '.join(out_of_bounds)}")
 if roll_call_active == 1:
-if missing_checkin:
+ if missing_checkin:
   st.info(f"📢 Roll Call Active — Waiting on: {', '.join(missing_checkin)}")
-else:
+ else:
     st.success("🎉 Roll Call Complete! All members checked in.")
 map_col, list_col = st.columns([3, 2])
 with map_col:
