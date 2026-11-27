@@ -263,7 +263,7 @@ popup="🧠 ML Group Centroid (Center of Crowd)"
 ).add_to(m)
 member_rows = []
 for name, m_role, m_lat, m_lon, p_lat, p_lon, speed, sos, checked_in, last_seen in all_people:
-if m_role == "coordinator":
+  if m_role == "coordinator":
 folium.Marker(
 [m_lat, m_lon],
 popup=f"👑 {name} (Coordinator)",
