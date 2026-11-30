@@ -51,10 +51,8 @@ def init_db():
     """)
   conn.commit()
   conn.close()
-
-
+    
 init_db()
-
 
 @st.cache_resource
 def train_stray_risk_model():
