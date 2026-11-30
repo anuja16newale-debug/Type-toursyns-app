@@ -240,27 +240,40 @@ all_people = c.fetchall()
 conn.close()
 centroid_lat = float(np.mean([p[2] for p in all_people]))
 centroid_lon = float(np.mean([p[3] for p in all_people]))
-clusters = run_dbscan_clustering(all_people)
-out_of_bounds = []
-sos_alerts = []
-high_ai_risk = []
-missing_checkin = []
-m = folium.Map(location=[current_lat, current_lon], zoom_start=17)
-folium.Circle(
-location=[current_lat, current_lon],
-radius=radius,
-color="#2563eb",
-fill=True,
-fill_opacity=0.12,
-popup=f"Safe Zone ({radius}m)"
-).add_to(m)
-folium.CircleMarker(
-location=[centroid_lat, centroid_lon],
-radius=8,
-color="#7c3aed",
-fill=True,
-popup="🧠 ML Group Centroid (Center of Crowd)"
-).add_to(m)
+        valid_coords = [
+            (p[2], p[3])
+            for p in all_people
+            if p[2] is not None and p[3] is not None
+        ]
+        if valid_coords:
+          centroid_lat = float(np.mean([c[0] for c in valid_coords]))
+          centroid_lon = float(np.mean([c[1] for c in valid_coords]))
+        else:
+          centroid_lat = float(current_lat)
+          centroid_lon = float(current_lon)
+        clusters = run_dbscan_clustering(all_people)
+        out_of_bounds = []
+        sos_alerts = []
+        high_ai_risk = []
+        missing_checkin = []
+        m = folium.Map(location=[current_lat, current_lon], zoom_start=17)
+        folium.Circle(
+            location=[current_lat, current_lon],
+            radius=radius,
+            color="#2563eb",
+            fill=True,
+            fill_opacity=0.12,
+            popup=f"Safe Zone ({radius}m)",
+        ).add_to(m)
+        if not np.isnan(centroid_lat) and not np.isnan(centroid_lon):
+          folium.CircleMarker(
+              location=[centroid_lat, centroid_lon],
+              radius=8,
+              color="#7c3aed",
+              fill=True,
+              popup="🧠 ML Group Centroid (Center of Crowd)",
+          ).add_to(m)
+            
 member_rows = []
 for name, m_role, m_lat, m_lon, p_lat, p_lon, speed, sos, checked_in, last_seen in all_people:
   if m_role == "coordinator":folium.Marker([m_lat, m_lon],
