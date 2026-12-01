@@ -315,7 +315,7 @@ if st.session_state.role == "coordinator":
       )
       conn.commit()
     with col3:
-    st.write("Group Actions")
+      st.write("Group Actions")
     if roll_call_active == 0:
       if st.button("📢 Start Roll Call Check-In", use_container_width=True):
         c.execute(
