@@ -314,7 +314,7 @@ if st.session_state.role == "coordinator":
           (new_note, st.session_state.room_code),
       )
       conn.commit()
-  with col3:
+    with col3:
     st.write("Group Actions")
     if roll_call_active == 0:
       if st.button("📢 Start Roll Call Check-In", use_container_width=True):
@@ -322,7 +322,7 @@ if st.session_state.role == "coordinator":
             "UPDATE rooms SET roll_call_active=1 WHERE room_code=?",
             (st.session_state.room_code,),
         )
-                c.execute(
+        c.execute(
             "UPDATE members SET checked_in=0 WHERE room_code=?",
             (st.session_state.room_code,),
         )
@@ -336,6 +336,7 @@ if st.session_state.role == "coordinator":
         )
         conn.commit()
         st.rerun()
+
 
   c.execute(
       "SELECT member_name, role, lat, lon, prev_lat, prev_lon, speed_mps, sos,"
