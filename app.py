@@ -289,7 +289,7 @@ if st.session_state.role == "coordinator":
     st.session_state.logged_in = False
     st.stop()
   radius, roll_call_active, meeting_note = room_data
-    st.title(f"🧠 TourSync AI Command Center")
+  st.title(f"🧠 TourSync AI Command Center")
   st.caption(
       f"Room **{st.session_state.room_code}** • Live AI Crowd Monitoring & Geofence"
       " Protection"
