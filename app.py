@@ -289,54 +289,62 @@ if st.session_state.role == "coordinator":
     st.session_state.logged_in = False
     st.stop()
   radius, roll_call_active, meeting_note = room_data
-  st.title(f"🧠 AI Coordinator Dashboard — Room {st.session_state.room_code}")
-  col1, col2, col3 = st.columns(3)
-  with col1:
-    new_radius = st.number_input(
-        "Virtual Leash Radius (m)",
-        min_value=50,
-        max_value=2000,
-        value=radius,
-        step=50,
-    )
-    if new_radius != radius:
-      c.execute(
-          "UPDATE rooms SET geofence_radius=? WHERE room_code=?",
-          (new_radius, st.session_state.room_code),
-      )
-      conn.commit()
-      radius = new_radius
-  with col2:
-    new_note = st.text_input("Broadcast Announcement", value=meeting_note)
-    if new_note != meeting_note:
-      c.execute(
-          "UPDATE rooms SET meeting_note=? WHERE room_code=?",
-          (new_note, st.session_state.room_code),
-      )
-      conn.commit()
-    with col3:
-      st.write("Group Actions")
-    if roll_call_active == 0:
-      if st.button("📢 Start Roll Call Check-In", use_container_width=True):
-        c.execute(
-            "UPDATE rooms SET roll_call_active=1 WHERE room_code=?",
-            (st.session_state.room_code,),
-        )
-        c.execute(
-            "UPDATE members SET checked_in=0 WHERE room_code=?",
-            (st.session_state.room_code,),
-        )
-        conn.commit()
-        st.rerun()
-    else:
-      if st.button("✅ End Roll Call", use_container_width=True):
-        c.execute(
-            "UPDATE rooms SET roll_call_active=0 WHERE room_code=?",
-            (st.session_state.room_code,),
-        )
-        conn.commit()
-        st.rerun()
+    st.title(f"🧠 TourSync AI Command Center")
+  st.caption(
+      f"Room **{st.session_state.room_code}** • Live AI Crowd Monitoring & Geofence"
+      " Protection"
+  )
 
+  # --- 1. Controls in a Clean Container ---
+  with st.container(border=True):
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+    with col1:
+      new_radius = st.number_input(
+          "🛡️ Virtual Leash (m)",
+          min_value=50,
+          max_value=2000,
+          value=radius,
+          step=50,
+      )
+      if new_radius != radius:
+        c.execute(
+            "UPDATE rooms SET geofence_radius=? WHERE room_code=?",
+            (new_radius, st.session_state.room_code),
+        )
+        conn.commit()
+        radius = new_radius
+    with col2:
+      new_note = st.text_input("📢 Broadcast to Group", value=meeting_note)
+      if new_note != meeting_note:
+        c.execute(
+            "UPDATE rooms SET meeting_note=? WHERE room_code=?",
+            (new_note, st.session_state.room_code),
+        )
+        conn.commit()
+    with col3:
+      st.write("📋 **Roll Call Check-In**")
+      if roll_call_active == 0:
+        if st.button(
+            "Start Roll Call", type="primary", use_container_width=True
+        ):
+          c.execute(
+              "UPDATE rooms SET roll_call_active=1 WHERE room_code=?",
+              (st.session_state.room_code,),
+          )
+          c.execute(
+              "UPDATE members SET checked_in=0 WHERE room_code=?",
+              (st.session_state.room_code,),
+          )
+          conn.commit()
+          st.rerun()
+      else:
+        if st.button("End Roll Call", type="secondary", use_container_width=True):
+          c.execute(
+              "UPDATE rooms SET roll_call_active=0 WHERE room_code=?",
+              (st.session_state.room_code,),
+          )
+          conn.commit()
+          st.rerun()
 
   c.execute(
       "SELECT member_name, role, lat, lon, prev_lat, prev_lon, speed_mps, sos,"
@@ -362,26 +370,35 @@ if st.session_state.role == "coordinator":
   high_ai_risk = []
   missing_checkin = []
 
-  m = folium.Map(location=[current_lat, current_lon], zoom_start=17)
+  # --- 2. Clean Modern Map Style ---
+  m = folium.Map(
+      location=[current_lat, current_lon],
+      zoom_start=17,
+      tiles="CartoDB positron",
+  )
   folium.Circle(
       location=[current_lat, current_lon],
       radius=radius,
-      color="#2563eb",
+      color="#3b82f6",
+      weight=2,
       fill=True,
-      fill_opacity=0.12,
+      fill_color="#3b82f6",
+      fill_opacity=0.10,
       popup=f"Safe Zone ({radius}m)",
   ).add_to(m)
 
   if not np.isnan(centroid_lat) and not np.isnan(centroid_lon):
     folium.CircleMarker(
         location=[centroid_lat, centroid_lon],
-        radius=8,
-        color="#7c3aed",
+        radius=9,
+        color="#8b5cf6",
         fill=True,
+        fill_opacity=0.9,
         popup="🧠 ML Group Centroid (Center of Crowd)",
     ).add_to(m)
 
   member_rows = []
+  checked_in_count = 0
   for (
       name,
       m_role,
@@ -416,6 +433,8 @@ if st.session_state.role == "coordinator":
       is_outlier = cluster_id == -1
       is_far = dist_coord > radius
 
+      if checked_in == 1:
+        checked_in_count += 1
       if is_far:
         out_of_bounds.append(f"{name} ({dist_coord}m)")
       if sos == 1:
@@ -431,7 +450,7 @@ if st.session_state.role == "coordinator":
         if (pred_lat != m_lat) or (pred_lon != m_lon):
           folium.PolyLine(
               [[m_lat, m_lon], [pred_lat, pred_lon]],
-              color="orange",
+              color="#f97316",
               weight=3,
               dash_array="5, 5",
               popup=f"{name} Predicted Path",
@@ -453,20 +472,40 @@ if st.session_state.role == "coordinator":
 
       member_rows.append({
           "Member": name,
-          "Dist (m)": dist_coord,
-          "Speed (m/s)": speed,
-          "AI Stray Risk": f"{risk_prob}%",
-          "ML Cluster": "⚠️ Outlier" if is_outlier else f"Cluster {cluster_id}",
           "Status": (
               "🚨 SOS!" if sos == 1 else ("⚠️ Far" if is_far else "✅ Safe")
           ),
-          "Roll Call": (
+          "Dist (m)": dist_coord,
+          "AI Stray Risk": risk_prob,
+          "Speed (m/s)": speed,
+          "Cluster": "⚠️ Outlier" if is_outlier else f"Group {cluster_id}",
+          "Check-In": (
               "✅ In"
               if checked_in == 1
               else ("⏳ Wait" if roll_call_active == 1 else "—")
           ),
       })
 
+  # --- 3. KPI Metric Cards ---
+  total_members = len(member_rows)
+  at_risk_count = len(set(sos_alerts + [r.split(" ")[0] for r in high_ai_risk]))
+  k1, k2, k3, k4 = st.columns(4)
+  k1.metric("👥 Active Members", total_members)
+  k2.metric(
+      "🛡️ Safe Members",
+      max(0, total_members - at_risk_count),
+      delta=f"-{at_risk_count} At Risk" if at_risk_count > 0 else "All Clear",
+      delta_color="inverse" if at_risk_count > 0 else "normal",
+  )
+  k3.metric("📏 Safe Leash", f"{radius} m")
+  k4.metric(
+      "📋 Roll Call",
+      f"{checked_in_count}/{total_members}"
+      if roll_call_active == 1
+      else "Inactive",
+  )
+
+  # --- 4. Priority Alerts ---
   if sos_alerts:
     st.error(f"🆘 EMERGENCY SOS ALERT FROM: {', '.join(sos_alerts)}")
   if high_ai_risk:
@@ -482,32 +521,63 @@ if st.session_state.role == "coordinator":
     else:
       st.success("🎉 Roll Call Complete! All members checked in.")
 
-  map_col, list_col = st.columns([3, 2])
+  # --- 5. Map & Visual Telemetry Table ---
+  map_col, list_col = st.columns([1.4, 1])
   with map_col:
-    st.subheader("Live AI Crowd Map & Trajectory Vectors")
-    st_folium(m, width=700, height=400)
+    with st.container(border=True):
+      st.subheader("🗺️ Live AI Crowd Map")
+      st_folium(
+          m,
+          use_container_width=True,
+          height=420,
+          key="tour_live_map",
+          returned_objects=[],
+      )
   with list_col:
-    st.subheader(f"AI Telemetry ({len(member_rows)})")
-    if member_rows:
-      st.dataframe(member_rows, use_container_width=True, hide_index=True)
-    else:
-      st.info("Share the room code with your group so AI analysis begins.")
+    with st.container(border=True):
+      st.subheader(f"📊 Live Telemetry ({total_members})")
+      if member_rows:
+        st.dataframe(
+            member_rows,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "AI Stray Risk": st.column_config.ProgressColumn(
+                    "Stray Risk",
+                    help="AI-predicted probability of straying from group",
+                    format="%d%%",
+                    min_value=0,
+                    max_value=100,
+                ),
+                "Dist (m)": st.column_config.NumberColumn(
+                    "Distance", format="%d m"
+                ),
+            },
+        )
+      else:
+        st.info(
+            f"Share room code **{st.session_state.room_code}** with your tour"
+            " group to start live AI tracking."
+        )
 
-  st.divider()
-  if st.button("🗑️ End Tour & Delete All Location Data", type="secondary"):
-    conn = get_db_connection()
-    c = conn.cursor()
-    c.execute(
-        "DELETE FROM members WHERE room_code=?", (st.session_state.room_code,)
-    )
-    c.execute(
-        "DELETE FROM rooms WHERE room_code=?", (st.session_state.room_code,)
-    )
-    conn.commit()
-    conn.close()
-    st.session_state.logged_in = False
-    st.success("Tour ended and all GPS records deleted.")
-    st.rerun()
+  # --- 6. Danger Zone Collapsed by Default ---
+  with st.expander("⚙️ Room Settings & End Tour"):
+    st.caption("Ending the tour permanently deletes all GPS records.")
+    if st.button("🗑️ End Tour & Delete All Location Data", type="primary"):
+      conn = get_db_connection()
+      c = conn.cursor()
+      c.execute(
+          "DELETE FROM members WHERE room_code=?", (st.session_state.room_code,)
+      )
+      c.execute(
+          "DELETE FROM rooms WHERE room_code=?", (st.session_state.room_code,)
+      )
+      conn.commit()
+      conn.close()
+      st.session_state.logged_in = False
+      st.success("Tour ended and all GPS records deleted.")
+      st.rerun()
+
 
 else:
   upsert_member(
