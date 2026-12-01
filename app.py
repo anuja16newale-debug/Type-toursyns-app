@@ -320,7 +320,7 @@ if st.session_state.role == "coordinator":
             "UPDATE rooms SET roll_call_active=1 WHERE room_code=?",
             (st.session_state.room_code,),
         )
-        c.execute(
+        c.execute("
         
 
 st.set_page_config(page_title="TourSync AI - Smart Crowd Coordinator", page_icon="🧠", layout="wide")
